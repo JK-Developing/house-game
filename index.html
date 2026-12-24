@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>De lichtjes van nummer 4</title>
+<meta name="description" content="Een speurtocht door ons huis. Verdien munten, open de kamers en verzamel alle herinneringen.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1b2850">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icoon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icoon.png">
+<link rel="stylesheet" href="assets/stijl.css">
+</head>
+<body>
+<canvas id="doek" tabindex="0" aria-label="Het huis in 3D"></canvas>
+<div id="labels"></div>
+
+<div id="hud" hidden>
+  <div class="tellers">
+    <span class="teller" id="tMunt" aria-label="Munten"><i class="munt"></i><b>0</b></span>
+    <span class="teller" id="tLicht" aria-label="Lichtjes"><i class="licht"></i><b>0</b></span>
+  </div>
+  <p id="plek"></p>
+  <button id="menuKnop" aria-label="Menu"><span></span><span></span><span></span></button>
+</div>
+<p id="praat" role="status" hidden></p>
+<div id="acties"></div>
+
+<section id="start" class="scherm">
+  <div class="start-in">
+    <h1>De lichtjes van nummer 4</h1>
+    <p id="startTekst">Het huis wordt wakker…</p>
+    <div id="spelers"></div>
+  </div>
+</section>
+
+<dialog id="venster" aria-label="Spelvenster"><button class="dicht" aria-label="Sluiten">×</button><div id="inhoud" tabindex="-1" autofocus></div></dialog>
+
+<noscript>Zet JavaScript aan om te spelen.</noscript>
+<script src="herinneringen.js"></script>
+<script src="assets/kaart.js"></script>
+<script src="assets/motor.js"></script>
+<script src="assets/spelletjes.js"></script>
+<script src="assets/spel.js"></script>
+</body>
+</html>
