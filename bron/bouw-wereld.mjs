@@ -297,7 +297,7 @@ box(2.2,3.3,1.64,2.05,H,H+.6,'#f3f2ef');
 function bol(x,d,h,r,kl,fx=1,fh=1,fd=1,mat=0){const N=8,Q=14,p=(i,j)=>{const t=i/N*Math.PI,a=j/Q*6.28319;return[x+Math.sin(t)*Math.cos(a)*r*fx,h+Math.cos(t)*r*fh,-d+Math.sin(t)*Math.sin(a)*r*fd]};
   for(let i=0;i<N;i++)for(let j=0;j<Q;j++){const t=(i+.5)/N*Math.PI,a=(j+.5)/Q*6.28319,k=typeof kl==='function'?kl(i,j):kl;quad(p(i+1,j+1),p(i+1,j),p(i,j),p(i,j+1),[Math.sin(t)*Math.cos(a),Math.cos(t),Math.sin(t)*Math.sin(a)],k,mat,{cel:9});}
   occ.push({g,b:[x-r*fx*.7,x+r*fx*.7,h-r*fh*.7,h+r*fh*.7,-d-r*fd*.7,-d+r*fd*.7]});}
-const schijf=(c,r,n,as,kl)=>{for(let i=0;i<24;i++){const q=t=>{const a=t/24*6.28319,u=Math.cos(a)*r,v=Math.sin(a)*r;return as==='x'?[c[0],c[1]+v,c[2]+u]:[c[0]+u,c[1]+v,c[2]]};let a=q(i),b=q(i+1);const w=norm(c,a,b);if(w[0]*n[0]+w[1]*n[1]+w[2]*n[2]<0)[a,b]=[b,a];quad(c,a,b,b,n,kl,0,{cel:9});}};
+const schijf=(c,r,n,as,kl)=>{for(let i=0;i<24;i++){const q=t=>{const a=t/24*6.28319,u=Math.cos(a)*r,v=Math.sin(a)*r;return as==='x'?[c[0],c[1]+v,c[2]+u]:as==='y'?[c[0]+u,c[1],c[2]+v]:[c[0]+u,c[1]+v,c[2]]};let a=q(i),b=q(i+1);const w=norm(c,a,b);if(w[0]*n[0]+w[1]*n[1]+w[2]*n[2]<0)[a,b]=[b,a];quad(c,a,b,b,n,kl,0,{cel:9});}};
 const voetbal=(i,j)=>(i%3===1&&(j+i)%5<2)||i===0||i===7?'#26282b':'#f6f5f1';
 g=G.v1;
 // slaapkamer 1: poppenhuis en knuffels
@@ -320,6 +320,15 @@ g=G.tuin;
 // berging: fietsen, tuin: bal
 [[.75,19.2,'#c3372f'],[.75,19.95,'#3a67b5']].forEach(([x,d,k])=>{[[-.0],[.62]].forEach(([o])=>{cil(x-.35+o*1.1,d,0,.02,.01,.01,'#222222',0,6,false);for(let i=0;i<18;i++){const a=i/18*6.28319;const X=x-.35+o*1.1+Math.cos(a)*.22,Y=.24+Math.sin(a)*.22;box(X-.035,X+.035,d-.015,d+.015,Y-.025,Y+.025,'#24262a',0,{geenOcc:true,cel:9});}});box(x-.35,x+.33,d-.015,d+.015,.4,.44,k);box(x-.1,x-.06,d-.015,d+.015,.24,.62,k);box(x-.17,x+.02,d-.05,d+.05,.62,.66,'#24262a');box(x+.29,x+.33,d-.015,d+.015,.24,.72,k);box(x+.28,x+.34,d-.17,d+.17,.72,.75,'#24262a');});
 bol(2.6,15.2,.05,.13,voetbal);
+// trampoline achter in de hoek (foto 2 en 47): zwart, met hoge palen en een net
+{const X=4.32,D=21.62,R=.88,Z='#1d1f23',N=24,p=(r,i)=>[X+Math.cos(i/N*6.28319)*r,D+Math.sin(i/N*6.28319)*r],los={geenOcc:true,cel:9};
+ schijf([X,.6,-D],.7,[0,1,0],'y','#2a2d33');
+ for(let i=0;i<N;i++){const a=p(.7,i),b=p(.7,i+1),c=p(R,i+1),e=p(R,i),q=(v,h)=>[v[0],h,-v[1]];
+  quad(q(a,.61),q(e,.61),q(c,.61),q(b,.61),[0,1,0],i%2?'#3c4148':'#33383f',0,{cel:9});quad(q(e,.53),q(e,.61),q(c,.61),q(c,.53),[Math.cos((i+.5)/N*6.28),0,-Math.sin((i+.5)/N*6.28)],Z,0,{cel:9});
+  const m=p(R-.02,i);box(m[0]-.004,m[0]+.004,m[1]-.004,m[1]+.004,.62,2.2,'#3a3e45',0,los);
+  for(const h of [1.0,1.4,1.8,2.2]){const n=p(R-.02,i+1);const lo=[Math.min(m[0],n[0])-.004,Math.max(m[0],n[0])+.004,Math.min(m[1],n[1])-.004,Math.max(m[1],n[1])+.004];if(h===2.2)drie([m[0],h,-m[1]],[n[0],h,-n[1]],[n[0],h+.025,-n[1]],[0,1,0],Z,0,[.8,.8,.8]);}}
+ for(let i=0;i<6;i++){const m=p(R,i*4+2);cil(m[0],m[1],-.08,2.25,.025,.025,Z,0,8,false);bol(m[0],m[1],2.27,.04,Z);occ.pop();}
+ for(let i=0;i<3;i++){const a=p(R,i*8+2),b=p(R,i*8+6);box(Math.min(a[0],b[0]),Math.max(a[0],b[0])+.02,Math.min(a[1],b[1]),Math.min(a[1],b[1])+.03,-.08,-.05,Z,0,los);}}
 
 // =================== DAK ===================
 g=G.dak;

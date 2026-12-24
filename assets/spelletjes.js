@@ -61,5 +61,38 @@ S.rails={titel:'Maak de treinbaan rond',uitleg:()=>'Tik op een stuk rails om het
   const tek=s=>`<svg viewBox="0 0 60 60"><path d="${s==='r'?'M0 30H60':'M30 0A30 30 0 0 0 60 30'}" fill="none" stroke="#8a6a4a" stroke-width="22" stroke-dasharray="4 5"/><path d="${s==='r'?'M0 22H60M0 38H60':'M22 0A38 38 0 0 0 60 38M38 0A22 22 0 0 0 60 22'}" fill="none" stroke="#3c4152" stroke-width="4"/></svg>`;
   const goed=()=>X.every(q=>q.s==='r'?q.d%2===q.w:q.d%4===q.w);
   V.forEach((q,i)=>{const b=el('button','',T);if(!q){b.textContent='🚂';b.setAttribute('aria-label','Station');return;}const o={s:q[0],w:q[1],d:0};o.d=(q[0]==='r'?q[1]+(i%4===1?1:R(2)):q[1]+1+R(3));b.innerHTML=tek(q[0]);b.setAttribute('aria-label','Stuk rails');const s=b.firstChild,zet=()=>s.style.transform=`rotate(${o.d*90}deg)`;zet();X.push(o);b.onclick=()=>{if(af)return;o.d++;zet();g.tik();if(goed()){af=true;g.goed();st.textContent='Tuut tuut! De trein kan rijden.';setTimeout(klaar,1000);}};});st.textContent='Is het rondje heel?';}};
+
+S.trampoline={titel:'Spring naar de sterren',uitleg:()=>'Tik als de trampoline geel oplicht. Dan spring je steeds hoger!',doe(v,st,klaar,g,o){
+  const c=el('canvas','vol',v),x=c.getContext('2d'),kind=new Image();kind.src='data:image/svg+xml,'+encodeURIComponent(o.kind.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"'));
+  const N=8,top=k=>1.3+k*1.05,G=9;let niv=0,h=0,vh=Math.sqrt(2*G*top(0)),n=0,goed=false,flits=0,zicht=0,draai=0,over=false;const ster=[...Array(N)].map((_,i)=>({h:top(i+1)-.15,x:Math.sin(i*2.1)*.12,weg:0}));st.textContent=`0 van ${N} sterren`;
+  const raak=()=>vh<0&&h<Math.min(1.5,.8+niv*.12), tik=()=>{if(raak())goed=true;};v.onpointerdown=e=>{e.preventDefault();tik();};
+  const toets=e=>{if(!leeft(v))return removeEventListener('keydown',toets);if(e.key===' '||e.key==='Enter'){e.preventDefault();tik();}};addEventListener('keydown',toets);
+  const rij=el('div','twee');v.after(rij);const b=el('button','knop',rij);b.textContent='Spring!';b.onpointerdown=e=>{e.preventDefault();tik();};
+  lus(v,(dt,t)=>{const W=c.width=v.clientWidth,H=c.height=v.clientHeight,m=H/5.2;h+=vh*dt;vh-=G*dt;
+    if(h<=0){h=0;if(goed){niv=Math.min(N,niv+1);g.toon(300+niv*55,.18);flits=.3;}else niv=Math.max(0,niv-1);goed=false;vh=Math.sqrt(2*G*top(niv));draai=niv>2?1:0;}
+    for(const s of ster)if(!s.weg&&Math.abs(h-s.h)<.35){s.weg=1;n++;g.pop();st.textContent=`${n} van ${N} sterren`;if(n===N&&!over){over=true;setTimeout(klaar,900);}}
+    zicht+=(Math.max(0,h-2.1)-zicht)*Math.min(1,dt*7);const Y=q=>H-46-(q-zicht)*m,k=Math.min(1,zicht/7),kl=(a,b)=>Math.round(a+(b-a)*k);
+    x.fillStyle=`rgb(${kl(190,34)},${kl(224,48)},${kl(242,106)})`;x.fillRect(0,0,W,H);
+    x.fillStyle='#ffffffb0';for(const [a,q] of [[.18,2.6],[.8,3.9],[.3,5.6],[.75,7.2]]){x.beginPath();x.ellipse(a*W,Y(q),46,16,0,0,7);x.ellipse(a*W+22,Y(q)-11,26,16,0,0,7);x.fill();}
+    x.fillStyle='#9a8f80';for(let i=0;i<W;i+=24){x.fillRect(i,Y(1.5),21,H);}x.fillStyle='#8d8a86';x.fillRect(0,Y(-.45),W,H);
+    const B=Math.min(W*.42,150),ty=Y(0),in_=h<.25&&flits>0?8:0;x.strokeStyle='#1d1f23';x.lineWidth=7;x.beginPath();for(const s of [-1,1]){x.moveTo(W/2+s*B*.8,ty+4);x.lineTo(W/2+s*B*.8,ty+34);x.moveTo(W/2+s*B,ty+2);x.lineTo(W/2+s*B,Y(2.6));}x.stroke();
+    x.fillStyle=goed?'#7ccf6a':raak()?'#ffc93c':'#2a2d33';x.beginPath();x.ellipse(W/2,ty+4+in_,B,12,0,0,7);x.fill();flits-=dt;
+    x.textAlign='center';x.font='34px system-ui';for(const s of ster)if(!s.weg)x.fillText('⭐',W/2+s.x*W,Y(s.h)-26+Math.sin(t/300+s.h)*4);
+    x.save();x.translate(W/2,Y(h)-38);if(draai)x.rotate((1-Math.max(-1,Math.min(1,vh/Math.sqrt(2*G*top(niv)))))*Math.PI);if(kind.complete&&kind.naturalWidth)x.drawImage(kind,-40,-40,80,80);x.restore();return n<N||over;});}};
+
+S.vier={titel:'Vier op een rij',uitleg:()=>'Een potje aan de eettafel, jij tegen het huis! Leg vier schijven op een rij: naast elkaar, boven elkaar of schuin.',doe(v,st,klaar,g,o){
+  const K=7,Rr=6;let B,beurt,verlies=0;const T=el('div','vier',v),kol=[...Array(K)].map((_,i)=>{const b=el('button','',T);b.setAttribute('aria-label','Kolom '+(i+1));for(let r=0;r<Rr;r++)el('i','',b);b.onclick=()=>zet(i);return b;});T.style.setProperty('--ik',o.kleur2);T.style.setProperty('--hij',o.kleur2.toLowerCase()==='#f0a63c'?'#e2574c':'#ffc93c');
+  const plek=(b,k)=>{for(let r=Rr-1;r>=0;r--)if(!b[r][k])return r;return -1;};
+  const vier=(b,w)=>{for(let r=0;r<Rr;r++)for(let k=0;k<K;k++)for(const [a,c] of [[0,1],[1,0],[1,1],[1,-1]]){const L=[0,1,2,3].map(i=>[r+a*i,k+c*i]);if(L.every(([p,q])=>b[p]&&b[p][q]===w))return L;}return null;};
+  const teken=()=>B.forEach((rij,r)=>rij.forEach((w,k)=>kol[k].children[r].className=w===1?'ik':w===2?'hij':''));
+  const nieuw=()=>{B=[...Array(Rr)].map(()=>Array(K).fill(0));beurt=1;teken();st.textContent='Jij mag beginnen. Kies een rij.';};
+  const probeer=(k,w)=>{const r=plek(B,k);if(r<0)return false;B[r][k]=w;const z=!!vier(B,w);B[r][k]=0;return z;};
+  const leg=(k,w)=>{const r=plek(B,k);B[r][k]=w;teken();g.tik();const z=vier(B,w);if(z)z.forEach(([p,q])=>kol[q].children[p].classList.add('raak'));return z;};
+  async function zet(k){if(beurt!==1||plek(B,k)<0)return;beurt=0;if(leg(k,1)){g.goed();st.textContent='Vier op een rij! Jij wint!';return setTimeout(klaar,1300);}
+    if(B[0].every(Boolean))return gelijk();st.textContent='Het huis denkt na…';await wacht(700);if(!leeft(v))return;
+    const kan=[...Array(K).keys()].filter(i=>plek(B,i)>=0),slim=[.75,.45,.15][Math.min(2,verlies)];let z=kan.find(i=>probeer(i,2));if(z===undefined&&Math.random()<slim)z=kan.find(i=>probeer(i,1));if(z===undefined){const r=kan.filter(i=>{const q=plek(B,i);if(q<1)return true;B[q][i]=2;const s=probeer(i,1);B[q][i]=0;return !s;});const w=(r.length?r:kan).flatMap(i=>Array(4-Math.abs(3-i)).fill(i));z=w[R(w.length)];}
+    if(leg(z,2)){verlies++;g.mis();st.textContent='Het huis wint dit potje. Nog een keer!';await wacht(2200);return leeft(v)&&nieuw();}if(B[0].every(Boolean))return gelijk();beurt=1;st.textContent='Jouw beurt!';}
+  async function gelijk(){st.textContent='Het bord is vol: gelijkspel! Nog een potje.';await wacht(2000);leeft(v)&&nieuw();}
+  nieuw();}};
 window.SPELLETJES=S;
 })();

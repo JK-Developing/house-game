@@ -32,10 +32,15 @@ const TRAPPEN=[{l:'bg',p:[1.3,2.45],naar:'v1',doel:[1.35,3.0],nodig:30,t:'Naar b
 const PLEK={
  bank:{k:'voortuin',p:[3.6,-.75,1.05],s:[3.6,-1.45],i:'🛋️',g:'vang',o:{dier:['🦋','🐝','🐞'],kleur:'linear-gradient(#cfe6f2,#cfe3bd)',uitleg:'Vlinders, bijen en lieveheersbeestjes in de voortuin! Vang er tien.'}},
  piano:{k:'woonkamer',p:[.3,4.95,1.3],s:[1.25,4.95],i:'🎹',g:'piano'}, zithoek:{k:'woonkamer',p:[2.6,7.7,1.15],s:[3.6,7.5],i:'🛋️',g:'verstop'}, keuken:{k:'keuken',p:[2.7,1.35,1.4],s:[3.35,1.35],i:'🥞',g:'pan'},
+ tafel:{k:'woonkamer',p:[4.12,4.15,1.35],s:[3.0,4.12],i:'🎲',g:'vier'}, trampoline:{k:'tuin',p:[4.32,21.62,2.75],s:[4.32,21.62],i:'🤸',g:'trampoline'},
  tuin:{k:'tuin',p:[2.6,15.2,.55],s:[3.1,15.2],i:'🍂',g:'blad'}, berging:{k:'berging',p:[.75,19.55,1.1],s:[1.5,19.55],i:'🚲',g:'fiets'},
  slaap1:{k:'slaap1',p:[4.6,2.05,3.95],s:[3.85,2.05],i:'🧸',g:'paren'}, werk:{k:'werk',p:[.25,6.0,4.6],s:[.85,6.0],i:'📚',g:'boeken'}, bad:{k:'bad',p:[.45,.45,4.0],s:[1.35,.5],i:'🫧',g:'vang',o:{dier:['🫧','🫧','🦆'],kleur:'linear-gradient(#d9eef6,#b9dbe8)',uitleg:'De badkamer zit vol bubbels. Prik er tien kapot!'}}, slaap2:{k:'slaap2',p:[4.0,6.4,3.9],s:[3.6,5.25],i:'🛏️',g:'sluip'},
  was:{k:'overloop2',p:[1.25,1.9,6.7],s:[1.35,2.55],i:'🧦',g:'sokken'}, slaap4:{k:'slaap4',p:[4.4,5.6,6.7],s:[3.6,5.95],i:'🐯',g:'zaklamp'}, slaap5:{k:'slaap5',p:[2.75,2.75,6.0],s:[2.75,2.75],i:'🚂',g:'rails'}};
 const H_=window.HERINNERINGEN.filter(h=>PLEK[h.id]), HM=Object.fromEntries(H_.map(h=>[h.id,h])), TOTAAL=H_.length, BELONING=5;
+
+// ───────── trampoline in de tuin: wie erop staat, veert vanzelf
+const TRAMP={x:4.32,d:21.62,r:.86,h:.61};
+let veer=0;const lift=()=>{const q=Math.hypot(lijf.x-TRAMP.x,lijf.d-TRAMP.d);if(lijf.l!=='bg'||q>TRAMP.r+.2){veer=0;return 0;}const in_=zacht((TRAMP.r+.2-q)/.3);return in_*TRAMP.h+(q<TRAMP.r-.1&&!venster.open&&!rustig?Math.abs(Math.sin(veer*3.3))*.75:0);};
 
 // ───────── loopkaart
 const KT={};for(const [n,k] of Object.entries(window.KAART)){const v=new Uint8Array(k.nx*k.nd);let i=0;k.s.replace(/([ab])(\d+)/g,(m,a,c)=>{v.fill(a==='a'?1:0,i,i+=+c);});KT[n]={...k,v};}
@@ -138,7 +143,7 @@ function toonVenster(vul,dicht){inhoud.replaceChildren();if(!venster.open)venste
 venster.querySelector('.dicht').onclick=()=>venster.close();
 const sluit=()=>venster.close();
 function herinnering(id){const h=HM[id],p=PLEK[id];if(speler.licht[id])return kaart(id);spelletje(id);}
-function spelletje(id,weer){const h=HM[id],p=PLEK[id],S=window.SPELLETJES[p.g];toonVenster(w=>{maak('h2','',w,S.titel);maak('p','',w,S.uitleg(p.o||{}));const v=maak('div','speelveld'),st=maak('p','stand');w.append(v,st);let al=false;S.doe(v,st,()=>{if(al||!v.isConnected)return;al=true;if(!weer)gewonnen(id);else{geluid.open();kaart(id);}},geluid,p.o||{});});}
+function spelletje(id,weer){const h=HM[id],p=PLEK[id],S=window.SPELLETJES[p.g],o={...p.o,kind:poppetje(speler.uit),kleur2:SHIRT[speler.uit.shirt]};toonVenster(w=>{maak('h2','',w,S.titel);maak('p','',w,S.uitleg(o));const v=maak('div','speelveld'),st=maak('p','stand');w.append(v,st);let al=false;S.doe(v,st,()=>{if(al||!v.isConnected)return;al=true;if(!weer)gewonnen(id);else{geluid.open();kaart(id);}},geluid,o);});}
 function gewonnen(id){const oud=heeft();speler.licht[id]={t:Date.now()};geluid.open();tellers('#tLicht');const P=PLEK[id].p;vonk(P[0],P[2],-P[1],[1,.85,.45],18);bewaarPlek();kaart(id,true);if(oud!==heeft())setTimeout(()=>nieuwOpen(oud),50);}
 function kaart(id,nieuw){const h=HM[id],q=speler.licht[id];toonVenster(w=>{maak('h2','',w,nieuw?'Een lichtje! '+h.naam:h.naam);if(nieuw)maak('p','',w,`Je krijgt ${BELONING} munten. En dit huis wil graag iets weten:`);
   if(h.foto){const i=maak('img','foto',w);i.src=h.foto;i.alt=h.naam;i.onerror=()=>i.remove();}
@@ -175,7 +180,7 @@ function startscherm(){modus='start';speler=null;vlucht=0;wisLabels();acties.rep
   $('#startTekst').textContent='Ons huis zit vol herinneringen. Verdien munten, open de kamers en neem alle lichtjes mee.';const S=$('#spelers');S.replaceChildren();
   for(const s of data.spelers){const b=maak('button','speler',S);b.innerHTML=poppetje(s.uit);const t=maak('span','',b,s.naam);maak('small','',t,`${Object.keys(s.licht).length} van ${TOTAAL} lichtjes`);b.onclick=()=>begin(s);}
   if(data.spelers.length<8)knop(data.spelers.length?'Nieuwe speler':'Begin het spel',()=>spelerMaken(),S);}
-function begin(s){speler=s;geluid.goed();tellers();if(!s.uitleg)naarStraat('overkant');else if(s.plek&&KT[s.plek[0]])naarHuis(...s.plek);else naarStraat('voor');}
+function begin(s){speler=s;if(s.feest&&Object.keys(s.licht).length<TOTAAL)s.feest=0;geluid.goed();tellers();if(!s.uitleg)naarStraat('overkant');else if(s.plek&&KT[s.plek[0]])naarHuis(...s.plek);else naarStraat('voor');}
 function spelerMaken(){const u={...NIEUW,shirt:data.spelers.length%SHIRT.length};toonVenster(w=>{maak('h2','',w,'Wie gaat er op zoek?');const g=maak('div','maker',w),B=maak('div','',g),R=maak('div','',g);const teken=()=>B.innerHTML=poppetje(u);teken();
   const l=maak('label','',R,'Je naam'),n=maak('input','',l);n.type='text';n.maxLength=16;n.autocomplete='off';n.style.margin='.3rem 0 .9rem';
   const rij=(t,lijst,k,tekst)=>{maak('div','',R,t);const K=maak('div','kleuren'+(tekst?' tekst':''),R);lijst.forEach((c,i)=>{const w=tekst?c[0]:i,b=maak('button','',K,tekst?c[1]:null);if(!tekst)b.style.background=c;b.setAttribute('aria-label',t+' '+(tekst?c[1]:i+1));b.setAttribute('aria-pressed',u[k]===w);b.onclick=()=>{u[k]=w;K.querySelectorAll('button').forEach(q=>q.setAttribute('aria-pressed',q===b));teken();geluid.tik();};});};
@@ -198,7 +203,7 @@ function dichtbij(){for(const h of H_){const p=PLEK[h.id];if(KM[p.k].l===lijf.l&
 
 // ───────── elke tel
 let plekNu='';
-function stap(dt){
+function stap(dt){veer+=dt;
   if(modus==='huis'&&!venster.open){const snel=lijf.d>8.7?2.9:2.1;let vx=0,vd=0;const f=(toetsen.v||0)-(toetsen.a||0),z=(toetsen.r||0)-(toetsen.l||0);
     if(f||z){weg=[];doel=null;if(ogen){kijk.y+=z*2.1*dt;vx=Math.sin(kijk.y)*f;vd=Math.cos(kijk.y)*f;}else{const y=-CY;vx=Math.sin(y)*f+Math.cos(y)*z;vd=Math.cos(y)*f-Math.sin(y)*z;const l=Math.hypot(vx,vd)||1;vx/=l;vd/=l;}
       const nx=lijf.x+vx*snel*dt,nd=lijf.d+vd*snel*dt;if(vrij(lijf.l,nx,nd)){lijf.x=nx;lijf.d=nd;}else if(vrij(lijf.l,nx,lijf.d))lijf.x=nx;else if(vrij(lijf.l,lijf.x,nd))lijf.d=nd;}
@@ -210,7 +215,7 @@ function stap(dt){
 function camera(dt){
   if(modus==='start'||modus==='laden'){vlucht+=dt;const y=-.62+Math.sin(vlucht*.09)*.5,b=doek.clientHeight>doek.clientWidth;H.cam={e:[1+Math.sin(y)*20*(b?1.15:1),7.5+Math.sin(vlucht*.12)*1.2,-3+Math.cos(y)*20*(b?1.15:1)],t:[1.2,b?.2:1.4,-3.5],f:.72};}
   else if(modus==='straat'){const p=reis?reis.nu:straat.p;H.cam={e:[p[0],p[2],-p[1]],t:[p[0]+Math.sin(kijk.y)*Math.cos(kijk.p),p[2]+Math.sin(kijk.p),-p[1]-Math.cos(kijk.y)*Math.cos(kijk.p)],f:1.12};}
-  else if(modus==='huis'){const h=KT[lijf.l].h;if(ogen){const wip=Math.abs(Math.sin(lijf.loop*.5))*.03;H.cam={e:[lijf.x,h+1.22+wip,-lijf.d],t:[lijf.x+Math.sin(kijk.y)*Math.cos(kijk.p),h+1.22+wip+Math.sin(kijk.p),-lijf.d-Math.cos(kijk.y)*Math.cos(kijk.p)],f:1.18};}
+  else if(modus==='huis'){const h=KT[lijf.l].h;if(ogen){const wip=Math.abs(Math.sin(lijf.loop*.5))*.03;const wh=h+lift();H.cam={e:[lijf.x,wh+1.22+wip,-lijf.d],t:[lijf.x+Math.sin(kijk.y)*Math.cos(kijk.p),wh+1.22+wip+Math.sin(kijk.p),-lijf.d-Math.cos(kijk.y)*Math.cos(kijk.p)],f:1.18};}
     else{const k=Math.min(1,dt*5);cam.t=mix(cam.t,[lijf.x,h+.45,-lijf.d-.15],k);const r=cam.r*(doek.clientHeight>doek.clientWidth?.98:.92);H.cam={e:[cam.t[0]+Math.sin(CY)*Math.cos(CP)*r,cam.t[1]+Math.sin(CP)*r,cam.t[2]+Math.cos(CY)*Math.cos(CP)*r],t:cam.t,f:.72};}}
   else{let t;if(modus==='avond'){avond+=dt;t=avond;H.nacht=zacht(t/2);H.licht=Object.keys(speler.licht).length/TOTAAL*zacht((t-1.2)/1.5);}else{finale+=dt;t=finale;H.nacht=zacht((t-.5)/4);H.licht=zacht((t-4)/5);const s=[...SLOT].reverse().find(q=>t>=q[0]);if(s&&s!==startFinale.s){startFinale.s=s;zeg(typeof s[1]==='function'?s[1](speler.naam):s[1],6500);}if(t>29&&!acties.childElementCount){knop('Bekijk mijn boek',boek,acties);knop('Terug naar binnen',terugBinnen,acties,'blauw');}}
     const y=-.45+Math.sin(t*.07)*.4,b=doek.clientHeight>doek.clientWidth?1.02:.88;H.cam={e:[1.5+Math.sin(y)*15*b,5+Math.sin(t*.05)*1.4,.5+Math.cos(y)*15*b],t:[1.9,3.3,-1.5],f:.78};}}
@@ -223,7 +228,7 @@ function voorwerpen(){const D=[],dag=klok,n=speler?heeft():0;const munt=(x,h,z,s
     for(const q of DEUREN){if(q.l!==l||n>=KM[q.k].nodig)continue;const m=(q.a+q.b)/2,w=q.b-q.a,hg=ogen?2.04:1.3;D.push({v:'doos',m:q.x?mat(q.x,h+hg/2,-m,.05,hg,w):mat(m,h+hg/2,-q.d,w,hg,.05),k:kl('#3f629f'),a:1},{v:'bol',m:q.x?mat(q.x,h+1,-(m+w*.36),.14,.09,.09):mat(m+w*.36,h+1,-q.d,.09,.09,.14),k:[1,.78,.2],a:1,g:.3});}
     for(const t of TRAPPEN)if(t.l===l){const op=n>=t.nodig;D.push({v:'cil',m:mat(t.p[0],h+.02,-t.p[1],.62,.02,.62),k:op?[.35,.72,.38]:[.4,.45,.6],a:.75,g:.6});if(op)D.push({v:'kegel',m:mat(t.p[0],h+.28+Math.sin(dag*4)*.06,-t.p[1],.26,.3,.26,0,t.omlaag?3.1416:0),k:[.4,.85,.45],a:1,g:.4});}
     if(weg.length&&!ogen){const e=weg[weg.length-1];D.push({v:'cil',m:mat(e[0],h+.02,-e[1],.3,.015,.3),k:[1,1,1],a:.65,g:1});}
-    if(!ogen)tekenKind(D,lijf.x,h,-lijf.d,Math.PI-lijf.y,lijf.loop,speler.uit);}
+    if(!ogen)tekenKind(D,lijf.x,h+lift(),-lijf.d,Math.PI-lijf.y,lijf.loop,speler.uit);}
   if(modus==='finale'||modus==='avond'){const m=modus==='finale'?TOTAAL:Object.keys(speler.licht).length,t=modus==='finale'?finale-5:avond-1.5;for(let i=0;i<m*(modus==='finale'?3:1);i++){const q=t-i*.28;if(q<0)continue;const a=i*2.4+q*.16,r=2.2+(i%5)*.8,h=Math.min(1.2+q*.55,3.5+(i*1.7)%8)+Math.sin(q+i)*.25,s=.16+.03*Math.sin(q*3+i),x=2.5+Math.cos(a)*r,z=-1+Math.sin(a)*r*1.1+2.2;D.push({v:'bol',m:mat(x,h,z,s,s,s),k:[1,.93,.65],a:1,g:1},{v:'bol',m:mat(x,h,z,s*2.6,s*2.6,s*2.6),k:[1,.75,.25],a:.22,g:1});}
     if(modus==='finale'){let i=0;for(const s of data.spelers.slice(0,8)){const x=1.6+(i-(Math.min(8,data.spelers.length)-1)/2)*.8;tekenKind(D,x,-.09,4.25+(i%2)*.35,Math.PI+Math.sin(klok+i)*.15,0,s.uit,1.3);i++;}}}
   for(const v of vonken)D.push({v:'bol',m:mat(v.x,v.h,v.z,.07,.07,.07),k:v.k,a:1-v.t/.85,g:1});
@@ -235,6 +240,6 @@ function beeld(nu){const echt=(nu-vroeger)/1000,dt=Math.min(.05,echt||0);vroeger
   if(!(venster.open&&modus==='huis'&&Math.random()<.8)){maat();stap(dt);camera(dt);voorwerpen();H.render();plaatsLabels();}requestAnimationFrame(beeld);}
 addEventListener('visibilitychange',()=>{if(document.hidden&&speler&&modus==='huis')bewaarPlek();});
 
-(async()=>{try{const model=await Huis.laad('assets/wereld.bin.gz');H=new Huis(doek,{model});startscherm();requestAnimationFrame(t=>{vroeger=t;beeld(t);});window.spel={get lijf(){return lijf;},get modus(){return modus;},get speler(){return speler;},get weg(){return weg;},get H(){return H;},set finale(v){finale=v;},MUNTEN,KAMERS,PLEK,TRAPPEN,DEUREN,heeft:()=>heeft(),loopNaar,trap,naarStraat,naarHuis,loopStraat,gewonnen,sluit,vloed,openK,KT,data};}
+(async()=>{try{const model=await Huis.laad('assets/wereld.bin.gz?v=2');H=new Huis(doek,{model});startscherm();requestAnimationFrame(t=>{vroeger=t;beeld(t);});window.spel={get lijf(){return lijf;},get modus(){return modus;},get speler(){return speler;},get weg(){return weg;},get H(){return H;},set finale(v){finale=v;},MUNTEN,KAMERS,PLEK,TRAPPEN,DEUREN,heeft:()=>heeft(),loopNaar,trap,naarStraat,naarHuis,loopStraat,gewonnen,sluit,vloed,openK,KT,data};}
 catch(e){console.error(e);$('#startTekst').textContent='Dit apparaat kan het huis niet in 3D laten zien. Probeer een nieuwere telefoon, tablet of computer, of werk de browser bij.';}})();
 })();

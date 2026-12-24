@@ -9,7 +9,7 @@ Een speurtocht voor onze kinderen door ons huis in Maarssen. Het spel werkt in d
 3. Munten openen de tuin, de trap en de kamers. Je geeft ze niet uit, dus je kunt nooit vastlopen.
 4. In elke kamer wacht een klein spelletje. Daarmee verdien je een lichtje en vijf munten.
 5. Bij elk lichtje stelt het huis een vraag. Schrijf of teken je herinnering voor je eigen boek.
-6. Heb je alle dertien lichtjes? Dan wordt het avond en gaan alle ramen van nummer 4 aan.
+6. Heb je alle vijftien lichtjes? Dan wordt het avond en gaan alle ramen van nummer 4 aan.
 
 ## Online zetten
 
