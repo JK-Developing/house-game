@@ -9,7 +9,7 @@ Een speurtocht voor onze kinderen door ons huis in Maarssen. Het spel werkt in d
 3. Munten openen de tuin, de trap en de kamers. Je geeft ze niet uit, dus je kunt nooit vastlopen.
 4. In elke kamer wacht een klein spelletje. Daarmee verdien je een lichtje en vijf munten.
 5. Bij elk lichtje stelt het huis een vraag. Schrijf of teken je herinnering voor je eigen boek.
-6. Heb je alle vijftien lichtjes? Dan wordt het avond en gaan alle ramen van nummer 4 aan.
+6. Heb je alle zestien lichtjes? Dan wordt het avond en gaan alle ramen van nummer 4 aan.
 
 ## Online zetten
 
@@ -23,6 +23,8 @@ Open `herinneringen.js`. Per plek kun je de vraag aanpassen en een verhaaltje of
 Deze repository is openbaar. Wat je in dat bestand zet, kan iedereen lezen.
 Wat de kinderen in het spel schrijven en tekenen blijft op hun eigen apparaat. Via "Bewaar het boek" maak je er een bestand van.
 Wis je de browsergegevens, dan is het boek op dat apparaat weg.
+
+De namen van de katten staan ook in `herinneringen.js`.
 
 ## Bestanden
 

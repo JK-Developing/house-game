@@ -85,6 +85,9 @@ const vorm=()=>{const V=[],B={};const start=n=>B[n]=[V.length/6,0],eind=n=>B[n][
   for(const [nm,r1] of [['cil',.5],['kegel',0]]){start(nm);const Q=22;for(let j=0;j<Q;j++){const a=j/Q*6.283185,b=(j+1)/Q*6.283185,A=[Math.cos(a),Math.sin(a)],C=[Math.cos(b),Math.sin(b)],na=[A[0],r1?0:.5,A[1]],nb=[C[0],r1?0:.5,C[1]];
     const p0=[A[0]/2,-.5,A[1]/2],p1=[C[0]/2,-.5,C[1]/2],q0=[A[0]*r1,.5,A[1]*r1],q1=[C[0]*r1,.5,C[1]*r1];T([p0,na],[q0,na],[p1,nb],[p1,nb],[q0,na],[q1,nb]);if(r1)T([[0,.5,0],[0,1,0]],[q1,[0,1,0]],[q0,[0,1,0]]);T([[0,-.5,0],[0,-1,0]],[p0,[0,-1,0]],[p1,[0,-1,0]]);}eind(nm);}
   return{v:new Float32Array(V),B};};
+const TVS=`#version 300 es
+precision highp float; layout(location=0) in vec2 q; uniform mat4 VP; uniform vec3 O,U,V; out vec2 u; void main(){u=q; gl_Position=VP*vec4(O+U*q.x+V*q.y,1);}`,TFS=`#version 300 es
+precision highp float; in vec2 u; uniform sampler2D T; out vec4 uit; void main(){uit=vec4(texture(T,vec2(u.x,1.-u.y)).rgb,1);}`;
 // plaats, draaiing (rond y, dan rond x) en maat
 const mat=(x,y,z,sx,sy,sz,ry=0,rx=0,rz=0)=>{const c=Math.cos,s=Math.sin,a=c(ry),b=s(ry),e=c(rx),f=s(rx),g=c(rz),h=s(rz);
   const R=[a*g+b*f*h,e*h,-b*g+a*f*h, -a*h+b*f*g,e*g,b*h+a*f*g, b*e,-f,a*e];return new Float32Array([R[0]*sx,R[1]*sx,R[2]*sx,0,R[3]*sy,R[4]*sy,R[5]*sy,0,R[6]*sz,R[7]*sz,R[8]*sz,0,x,y,z,1]);};
@@ -96,7 +99,7 @@ class Huis{
     const M=opt.model; this.ber=M.ber; this.gb=M.gb;
     const prog=(v,f)=>{const p=gl.createProgram();for(const [t,s] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(h));gl.attachShader(p,h);}gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
       const u={};const n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i).name;u[a]=gl.getUniformLocation(p,a);}return{p,u};};
-    this.P=prog(VS,FS);this.GP=prog(GVS,GFS);this.SP=prog(SVS,SFS);this.DP=prog(DVS,DFS);
+    this.P=prog(VS,FS);this.GP=prog(GVS,GFS);this.SP=prog(SVS,SFS);this.DP=prog(DVS,DFS);this.TP=prog(TVS,TFS);this.tvv=gl.createVertexArray();gl.bindVertexArray(this.tvv);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
     const D=vorm();this.DB=D.B;this.dv=gl.createVertexArray();gl.bindVertexArray(this.dv);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,D.v,gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);this.dyn=[];this.nacht=0;this.licht=0;
     this.vao=gl.createVertexArray();gl.bindVertexArray(this.vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,M.v,gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.SHORT,true,16,0);gl.enableVertexAttribArray(3);gl.vertexAttribPointer(3,2,gl.UNSIGNED_BYTE,true,16,6);
@@ -134,6 +137,9 @@ class Huis{
     const los=a=>{gl.useProgram(this.DP.p);gl.uniformMatrix4fv(this.DP.u.VP,false,VP);gl.uniform3fv(this.DP.u.oog,e);gl.uniform3fv(this.DP.u.zon,this.zon);gl.uniform1f(this.DP.u.nacht,this.nacht);gl.bindVertexArray(this.dv);
       for(const o of this.dyn){if((o.a<1)!==a)continue;gl.uniformMatrix4fv(this.DP.u.MM,false,o.m);gl.uniform3fv(this.DP.u.kl,o.k);gl.uniform1f(this.DP.u.gloei,o.g||0);gl.uniform1f(this.DP.u.a,o.a);const[s,n]=this.DB[o.v];gl.drawArrays(gl.TRIANGLES,s,n);}};
     los(false);
+    if(this.tv){const t=this.tv;gl.useProgram(this.TP.p);gl.activeTexture(gl.TEXTURE1);if(!t.tex){t.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t.tex);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);}
+      gl.bindTexture(gl.TEXTURE_2D,t.tex);if(t.nieuw){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,t.beeld);t.nieuw=false;}
+      gl.uniform1i(this.TP.u.T,1);gl.uniformMatrix4fv(this.TP.u.VP,false,VP);gl.uniform3fv(this.TP.u.O,t.O);gl.uniform3fv(this.TP.u.U,t.U);gl.uniform3fv(this.TP.u.V,t.V);gl.bindVertexArray(this.tvv);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.activeTexture(gl.TEXTURE0);}
     gl.useProgram(this.GP.p);gl.bindVertexArray(this.gv);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);teken(this.GP,true);los(true);gl.depthMask(true);gl.bindVertexArray(null);
   }
   // richting van de kijkstraal door een punt op het scherm (0..1)

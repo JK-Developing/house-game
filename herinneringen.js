@@ -10,12 +10,19 @@
 //  in de map 'fotos' kan iedereen zien. Zet er dus geen achternamen in.
 //  Wat de kinderen IN het spel schrijven en tekenen blijft op hun eigen apparaat.
 // ─────────────────────────────────────────────────────────────
+// De katten. Kloppen de namen niet bij de kleuren? Wissel dan 'Guus' en 'Sjoef' om.
+window.KATTEN = [
+  { naam:'Guus',  soort:'grijs' },
+  { naam:'Sjoef', soort:'lapjes' }
+];
+
 window.HERINNERINGEN = [
   { id:'bank',    naam:'De bank voor het huis', vraag:'Met wie zat jij graag op de bank voor de deur?', ouders:'', foto:'' },
   { id:'piano',   naam:'De piano',              vraag:'Welk liedje hoorde bij dit huis?', ouders:'', foto:'' },
   { id:'zithoek', naam:'De grote bank',         vraag:'Wat deden jullie het liefst samen op de bank?', ouders:'', foto:'' },
   { id:'tafel',   naam:'De eettafel',           vraag:'Welk spelletje speelden jullie graag aan tafel?', ouders:'', foto:'' },
   { id:'keuken',  naam:'De keuken',             vraag:'Wat rook altijd zo lekker in de keuken?', ouders:'', foto:'' },
+  { id:'katten',  naam:'Guus en Sjoef',         vraag:'Wat was het grappigste dat Guus of Sjoef ooit deed?', ouders:'', foto:'' },
   { id:'tuin',    naam:'De tuin',               vraag:'Wat speelde jij het liefst in de tuin?', ouders:'', foto:'' },
   { id:'trampoline', naam:'De trampoline',      vraag:'Welke truc kon jij op de trampoline?', ouders:'', foto:'' },
   { id:'berging', naam:'De fietsen',            vraag:'Weet je nog hoe je leerde fietsen?', ouders:'', foto:'' },
