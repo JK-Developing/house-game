@@ -95,10 +95,20 @@ function tekenKind(D,x,h,z,ry,loop,u,sch=1.12){const s=kl(SHIRT[u.shirt]),v=kl(H
 
 // ───────── Guus en Sjoef: eerst bij hun bakjes, na het eten lopen ze met je mee
 const KAT=window.KATTEN||[{naam:'Guus',soort:'grijs'},{naam:'Sjoef',soort:'lapjes'}];
-let poezen=[{x:4.6,d:1.38,y:1.57,loop:0},{x:4.6,d:1.74,y:1.57,loop:0}],spoor=[];
-function katStap(dt){const mee=!!speler.licht.katten;if(!mee){poezen.forEach((p,i)=>Object.assign(p,{x:4.6,d:1.38+i*.36,y:Math.PI/2,loop:0,l:'bg'}));return;}
-  const e=spoor[spoor.length-1];if(!e||e[2]!==lijf.l||Math.hypot(e[0]-lijf.x,e[1]-lijf.d)>1.5){spoor=[[lijf.x,lijf.d,lijf.l]];poezen.forEach(p=>Object.assign(p,{x:lijf.x,d:lijf.d,l:lijf.l}));}else if(Math.hypot(e[0]-lijf.x,e[1]-lijf.d)>.06){spoor.push([lijf.x,lijf.d,lijf.l]);if(spoor.length>60)spoor.shift();}
-  poezen.forEach((p,i)=>{const q=spoor[Math.max(0,spoor.length-9-i*8)],dx=q[0]-p.x,dd=q[1]-p.d,l=Math.hypot(dx,dd);if(l>.02){const s=Math.min(l,dt*3.1);p.x+=dx/l*s;p.d+=dd/l*s;p.y+=draaiNaar(p.y,Math.atan2(dx,dd))*Math.min(1,dt*9);p.loop+=dt*15;}else p.loop=0;});}
+// Ze mogen alleen in de woonkamer (met de open keuken) en de tuin. Daarbuiten wachten ze tot je terugkomt.
+const KATZONE=['woonkamer','keuken','tuin'],BAKJE=i=>[4.6,1.38+i*.36];
+let poezen=[0,1].map(i=>({x:4.6,d:1.38+i*.36,y:Math.PI/2,loop:0,n:0})),spoor=[],katVan=null;
+function katStap(dt){
+  if(katVan!==speler||!speler.licht.katten){katVan=speler;spoor=[[4.45,1.6]];poezen.forEach((p,i)=>Object.assign(p,{x:BAKJE(i)[0],d:BAKJE(i)[1],y:Math.PI/2,loop:0,n:0}));}
+  if(!speler.licht.katten)return;
+  const k=kamerVan(lijf.l,lijf.x,lijf.d),e=spoor[spoor.length-1],a=Math.hypot(e[0]-lijf.x,e[1]-lijf.d);
+  if(k&&KATZONE.includes(k.id)&&a>.06&&Math.hypot(lijf.x-TRAMP.x,lijf.d-TRAMP.d)>TRAMP.r+.25){
+    if(a<.5)spoor.push([lijf.x,lijf.d]);
+    else{let v=e;for(const q of pad('bg',e,[lijf.x,lijf.d])){const l=Math.hypot(q[0]-v[0],q[1]-v[1]),m=Math.max(1,Math.round(l/.06));for(let t=1;t<=m;t++)spoor.push(mix(v,q,t/m));v=q;}}
+    const weg_=spoor.length-900;if(weg_>0){spoor.splice(0,weg_);poezen.forEach(p=>p.n=Math.max(0,p.n-weg_));}}
+  poezen.forEach((p,i)=>{const eind=Math.max(0,spoor.length-9-i*8);let r=dt*(eind-p.n>25?4.4:2.9),liep=false;
+    while(r>0){const q=spoor[Math.min(p.n,eind)],dx=q[0]-p.x,dd=q[1]-p.d,l=Math.hypot(dx,dd);if(l>r){p.x+=dx/l*r;p.d+=dd/l*r;r=0;}else{p.x=q[0];p.d=q[1];r-=l;if(p.n>=eind)r=0;else p.n++;}if(l>.01){liep=true;p.y+=draaiNaar(p.y,Math.atan2(dx,dd))*Math.min(1,dt*9);}}
+    p.loop=liep?p.loop+dt*15:0;});}
 function tekenKat(D,p,h,soort,i){const ry=Math.PI-p.y,c=Math.cos(ry),q=Math.sin(ry),g=[.56,.58,.62],dk=[.42,.44,.48],w=[.96,.95,.92],o=[.87,.5,.18],z=[.14,.13,.14],lap=soort==='lapjes',B=lap?w:g;
   const P=(vm,a,y,f,sx,sy,sz,k,rx=0,rz=0)=>D.push({v:vm,m:mat(p.x+a*c+f*q,h+y,-p.d-a*q+f*c,sx,sy,sz,ry,rx,rz),k,a:1});const s=Math.sin(p.loop)*.05,t=Math.sin(klok*2.2+i*2)*.05,eet=!speler.licht.katten?Math.max(0,Math.sin(klok*3+i))*.03:0;
   D.push({v:'cil',m:mat(p.x,h+.015,-p.d,.24,.003,.24),k:[0,0,0],a:.22});
@@ -160,7 +170,7 @@ function hint(){if(modus!=='huis')return;const n=heeft(),k=kamerVan(lijf.l,lijf.
   if(Object.keys(speler.licht).length===TOTAAL&&!speler.feest)knop('Steek alle lichtjes aan',startFinale,acties);}
 function volgende(){const n=heeft(),op=H_.find(h=>!speler.licht[h.id]&&n>=KM[PLEK[h.id].k].nodig&&bereikbaar(KM[PLEK[h.id].k].l));if(op)return `Er wacht nog een lichtje: ${KM[PLEK[op.id].k].naam.toLowerCase()}.`;const m=MUNTEN.filter(q=>!speler.munten.includes(q.id)&&n>=KM[q.k].nodig&&bereikbaar(q.l));if(m.length)return `Er liggen nog ${m.length} munten. Kijk eens in: ${KM[m[0].k].naam.toLowerCase()}.`;return Object.keys(speler.licht).length===TOTAAL?'Alle lichtjes zijn gevonden!':'Kijk nog eens goed rond.';}
 const bereikbaar=l=>l==='bg'||heeft()>=(l==='v1'?30:88);
-function trap(t){if(heeft()<t.nodig)return zeg(`De trap gaat open bij ${t.nodig} munten. Je hebt er ${heeft()}.`);geluid.tik();Object.assign(lijf,{l:t.naar,x:t.doel[0],d:t.doel[1]});weg=[];doel=null;zetLaag();bewaarPlek();}
+function trap(t){if(heeft()<t.nodig)return zeg(`De trap gaat open bij ${t.nodig} munten. Je hebt er ${heeft()}.`);geluid.tik();Object.assign(lijf,{l:t.naar,x:t.doel[0],d:t.doel[1]});weg=[];doel=null;zetLaag();bewaarPlek();if(t.l==='bg'&&speler.licht.katten&&!speler.katUitleg){speler.katUitleg=1;zeg(`${KAT[0].naam} en ${KAT[1].naam} mogen niet naar boven. Ze wachten beneden op je!`,6000);}}
 function loopNaar(p,f){if(venster.open)return;if(Math.hypot(p[0]-lijf.x,p[1]-lijf.d)<.3){weg=[];doel=null;return f&&f();}weg=pad(lijf.l,[lijf.x,lijf.d],p);const e=weg[weg.length-1];doel=f&&e&&Math.hypot(e[0]-p[0],e[1]-p[1])<.5?f:null;if(f&&!doel)zeg('Daar kom je nog niet. Zoek eerst meer munten!');}
 function pakken(){let iets=false;for(const m of MUNTEN)if(m.l===lijf.l&&!speler.munten.includes(m.id)&&Math.hypot(m.x-lijf.x,m.d-lijf.d)<.42){const oud=heeft();speler.munten.push(m.id);iets=true;geluid.munt();vonk(m.x,KT[m.l].h+.5,-m.d,[1,.8,.25],8);nieuwOpen(oud);}if(iets){tellers('#tMunt');bewaarPlek();}}
 function nieuwOpen(oud){const n=heeft(),o=[...KAMERS.filter(k=>k.nodig>oud&&k.nodig<=n&&k.id!=='keuken').map(k=>k.naam),...(oud<30&&n>=30?['De trap naar boven']:[]),...(oud<88&&n>=88?['De trap naar zolder']:[])];if(o.length){geluid.open();zeg(o.length===1?`${o[0]} is nu open!`:`Nu open: ${o.map((x,i)=>i?x[0].toLowerCase()+x.slice(1):x).join(' en ')}!`);huisLabels();}}
@@ -178,7 +188,7 @@ function kaart(id,nieuw){const h=HM[id],q=speler.licht[id];toonVenster(w=>{maak(
   const l=maak('label','',w);maak('p','',l,h.vraag).style.cssText='font-weight:700;font-size:1.2rem;margin-bottom:.5rem';const t=maak('textarea','',l);t.value=q.tekst||'';t.maxLength=1200;t.placeholder='Schrijf het op, of vraag of iemand helpt';
   let d=q.teken||null;if(d){const i=maak('img','foto',w);i.src=d;i.alt='Jouw tekening';i.style.cssText='margin-top:.9rem;object-fit:contain;border:.15rem solid #b9c6dc';}
   const vast=()=>{q.tekst=t.value.trim();if(!bewaar())zeg('Dit apparaat is vol. Bewaar eerst het boek.');};t.onchange=vast;t.onblur=vast;
-  const r=maak('div','rij',w);knop('Klaar',()=>{vast();sluit();if(nieuw&&id==='katten')zeg(`${KAT[0].naam} en ${KAT[1].naam} hebben hun buik vol. Ze lopen nu met je mee!`,7000);else if(nieuw)zeg(Object.keys(speler.licht).length===TOTAAL?'Alle lichtjes zijn gevonden! Steek ze aan met de gele knop.':volgende());},r);knop(d?'Teken opnieuw':'Maak een tekening',()=>{vast();tekenen(id);},r,'blauw');if(!nieuw)knop('Speel nog eens',()=>{vast();spelletje(id,true);},r,'stil');});}
+  const r=maak('div','rij',w);knop('Klaar',()=>{vast();sluit();if(nieuw&&id==='katten')zeg(`${KAT[0].naam} en ${KAT[1].naam} hebben hun buik vol. Ze lopen met je mee in de woonkamer en de tuin!`,7000);else if(nieuw)zeg(Object.keys(speler.licht).length===TOTAAL?'Alle lichtjes zijn gevonden! Steek ze aan met de gele knop.':volgende());},r);knop(d?'Teken opnieuw':'Maak een tekening',()=>{vast();tekenen(id);},r,'blauw');if(!nieuw)knop('Speel nog eens',()=>{vast();spelletje(id,true);},r,'stil');});}
 function tekenen(id){const h=HM[id],q=speler.licht[id];toonVenster(w=>{maak('h2','',w,'Teken je herinnering');maak('p','',w,h.vraag);const c=maak('canvas','',w);c.id='teken';c.width=720;c.height=480;const x=c.getContext('2d');const leeg=()=>{x.fillStyle='#fff';x.fillRect(0,0,720,480);};leeg();x.lineCap=x.lineJoin='round';let k='#1b2850',dik=8,vorig=null;
   const K=maak('div','kleuren',w);K.style.marginTop='.8rem';['#1b2850','#e2574c','#f0a63c','#ffd43c','#4f9a4b','#2f7fd0','#9a5cc0','#8a5a38','#ffffff'].forEach((f,i)=>{const b=maak('button','',K);b.style.background=f;b.setAttribute('aria-label',f==='#ffffff'?'Gum':'Kleur '+(i+1));b.setAttribute('aria-pressed',!i);b.onclick=()=>{k=f;dik=f==='#ffffff'?34:8;K.querySelectorAll('button').forEach(q=>q.setAttribute('aria-pressed',q===b));};});
   const P=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)/r.width*720,(e.clientY-r.top)/r.height*480];};const lijn=e=>{const p=P(e);x.strokeStyle=k;x.lineWidth=dik;x.beginPath();x.moveTo(...(vorig||p));x.lineTo(p[0]+.01,p[1]);x.stroke();vorig=p;};
@@ -256,7 +266,7 @@ function voorwerpen(){
     for(const q of DEUREN){if(q.l!==l||n>=KM[q.k].nodig)continue;const m=(q.a+q.b)/2,w=q.b-q.a,hg=ogen?2.04:1.3;D.push({v:'doos',m:q.x?mat(q.x,h+hg/2,-m,.05,hg,w):mat(m,h+hg/2,-q.d,w,hg,.05),k:kl('#3f629f'),a:1},{v:'bol',m:q.x?mat(q.x,h+1,-(m+w*.36),.14,.09,.09):mat(m+w*.36,h+1,-q.d,.09,.09,.14),k:[1,.78,.2],a:1,g:.3});}
     for(const t of TRAPPEN)if(t.l===l){const op=n>=t.nodig;D.push({v:'cil',m:mat(t.p[0],h+.02,-t.p[1],.62,.02,.62),k:op?[.35,.72,.38]:[.4,.45,.6],a:.75,g:.6});if(op)D.push({v:'kegel',m:mat(t.p[0],h+.28+Math.sin(dag*4)*.06,-t.p[1],.26,.3,.26,0,t.omlaag?3.1416:0),k:[.4,.85,.45],a:1,g:.4});}
     if(weg.length&&!ogen){const e=weg[weg.length-1];D.push({v:'cil',m:mat(e[0],h+.02,-e[1],.3,.015,.3),k:[1,1,1],a:.65,g:1});}
-    if(speler.licht.katten||lijf.l==='bg')poezen.forEach((p,i)=>{const q=Math.hypot(p.x-TRAMP.x,p.d-TRAMP.d)<TRAMP.r;if(!q)tekenKat(D,p,h,KAT[i].soort,i);});
+    if(lijf.l==='bg')poezen.forEach((p,i)=>tekenKat(D,p,h,KAT[i].soort,i));
     if(!ogen)tekenKind(D,lijf.x,h+lift(),-lijf.d,Math.PI-lijf.y,lijf.loop,speler.uit);}
   if(modus==='finale'||modus==='avond'){const m=modus==='finale'?TOTAAL:Object.keys(speler.licht).length,t=modus==='finale'?finale-5:avond-1.5;for(let i=0;i<m*(modus==='finale'?3:1);i++){const q=t-i*.28;if(q<0)continue;const a=i*2.4+q*.16,r=2.2+(i%5)*.8,h=Math.min(1.2+q*.55,3.5+(i*1.7)%8)+Math.sin(q+i)*.25,s=.16+.03*Math.sin(q*3+i),x=2.5+Math.cos(a)*r,z=-1+Math.sin(a)*r*1.1+2.2;D.push({v:'bol',m:mat(x,h,z,s,s,s),k:[1,.93,.65],a:1,g:1},{v:'bol',m:mat(x,h,z,s*2.6,s*2.6,s*2.6),k:[1,.75,.25],a:.22,g:1});}
     if(modus==='finale'){let i=0;for(const s of data.spelers.slice(0,8)){const x=1.6+(i-(Math.min(8,data.spelers.length)-1)/2)*.8;tekenKind(D,x,-.09,4.25+(i%2)*.35,Math.PI+Math.sin(klok+i)*.15,0,s.uit,1.3);i++;}}}
@@ -269,6 +279,6 @@ function beeld(nu){const echt=(nu-vroeger)/1000,dt=Math.min(.05,echt||0);vroeger
   if(!(venster.open&&modus==='huis'&&Math.random()<.8)){maat();stap(dt);camera(dt);voorwerpen();H.render();plaatsLabels();}requestAnimationFrame(beeld);}
 addEventListener('visibilitychange',()=>{if(document.hidden&&speler&&modus==='huis')bewaarPlek();});
 
-(async()=>{try{const model=await Huis.laad('assets/wereld.bin.gz?v=3');H=new Huis(doek,{model});startscherm();requestAnimationFrame(t=>{vroeger=t;beeld(t);});window.spel={get lijf(){return lijf;},get modus(){return modus;},get speler(){return speler;},get weg(){return weg;},get H(){return H;},set finale(v){finale=v;},MUNTEN,KAMERS,PLEK,TRAPPEN,DEUREN,heeft:()=>heeft(),loopNaar,trap,naarStraat,naarHuis,loopStraat,gewonnen,sluit,vloed,openK,KT,data};}
+(async()=>{try{const model=await Huis.laad('assets/wereld.bin.gz?v=3');H=new Huis(doek,{model});startscherm();requestAnimationFrame(t=>{vroeger=t;beeld(t);});window.spel={get poezen(){return poezen;},get lijf(){return lijf;},get modus(){return modus;},get speler(){return speler;},get weg(){return weg;},get H(){return H;},set finale(v){finale=v;},MUNTEN,KAMERS,PLEK,TRAPPEN,DEUREN,heeft:()=>heeft(),loopNaar,trap,naarStraat,naarHuis,loopStraat,gewonnen,sluit,vloed,openK,KT,data};}
 catch(e){console.error(e);$('#startTekst').textContent='Dit apparaat kan het huis niet in 3D laten zien. Probeer een nieuwere telefoon, tablet of computer, of werk de browser bij.';}})();
 })();
